@@ -65,30 +65,3 @@ def generate_report(items: list[dict], sales_type: str) -> dict:
         "count": len(report_lines),
         "date": str(datetime.datetime.now()),
     }
-
-
-def generate_report_v2(items: list[dict], sales_type: str) -> dict:
-    """Сформировать отчёт, записать итог и вывести сводку."""
-    report_lines = []
-    total = 0
-    for item in items:
-        if item["qty"] <= 0:
-            continue
-        price = _apply_item_discount(item["price"])
-        price = _apply_sales_type_price(price, sales_type)
-        line_total = _calculate_line_total(price, item["qty"])
-        total += line_total
-        report_lines.append(f"{item['name']}: {line_total:.2f}")
-    total, bonus_line = _apply_big_order_bonus(total)
-    if bonus_line:
-        report_lines.append(bonus_line)
-    with open(LOG_FILE, "a", encoding="utf-8") as file:
-        file.write(f"{datetime.datetime.now()} - Total: {total}\n")
-    print(f"Report generated. Total: {total}")
-    print(f"Items processed: {len(report_lines)}")
-    return {
-        "lines": report_lines,
-        "total": total,
-        "count": len(report_lines),
-        "date": str(datetime.datetime.now()),
-    }

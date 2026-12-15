@@ -140,10 +140,8 @@ def test_log_error(effects):
     printed.assert_not_called()
 
 
-@pytest.mark.parametrize("sales_type,items", [
-    ("retail", SAMPLE), ("wholesale", SAMPLE), ("other", SAMPLE),
-    ("retail", [{"name": "A", "price": 5000, "qty": 3}]),
-])
-def test_versions_match(sales_type, items):
-    """Обе версии дают одинаковый словарь при одинаковых показаниях часов."""
-    assert generate_report(items, sales_type) == module.generate_report_v2(items, sales_type)
+def test_only_one_entry_point():
+    """Проверить удаление дубликата и обоих старых имён."""
+    assert callable(module.generate_report)
+    for old_name in ("proc", "proc_v2", "generate_report_v2"):
+        assert not hasattr(module, old_name)
