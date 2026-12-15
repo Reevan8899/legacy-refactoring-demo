@@ -6,7 +6,7 @@ from unittest.mock import call, mock_open, patch
 import pytest
 
 from app import report_generator as module
-from app.report_generator import proc as generate_report
+from app.report_generator import generate_report
 
 SAMPLE = [
     {"name": "Widget A", "price": 500, "qty": 2},
@@ -146,4 +146,4 @@ def test_log_error(effects):
 ])
 def test_versions_match(sales_type, items):
     """Обе версии дают одинаковый словарь при одинаковых показаниях часов."""
-    assert generate_report(items, sales_type) == module.proc_v2(items, sales_type)
+    assert generate_report(items, sales_type) == module.generate_report_v2(items, sales_type)

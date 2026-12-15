@@ -7,7 +7,7 @@ import random
 from unittest.mock import mock_open, patch
 
 from app import report_generator as module
-from app.report_generator import proc as generate_report
+from app.report_generator import generate_report
 
 MASTER = Path(__file__).resolve().parents[1] / "tests" / "golden_master.json"
 SEED = 17041
