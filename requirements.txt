@@ -1,0 +1,15 @@
+astroid==3.3.11
+colorama==0.4.6
+coverage==7.18.0
+dill==0.4.1
+iniconfig==2.3.1
+isort==6.1.0
+mccabe==0.7.0
+packaging==26.4
+platformdirs==4.15.1
+pluggy==1.7.0
+Pygments==2.21.0
+pylint==3.3.8
+pytest==8.4.2
+pytest-cov==6.2.1
+tomlkit==0.15.3
