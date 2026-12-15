@@ -1,14 +1,16 @@
 """Расчёт стоимости и формирование отчёта о продажах."""
 
 import datetime
+from collections.abc import Callable
+from typing import Final
 
-PRICE_THRESHOLD = 1000
-BIG_ORDER_THRESHOLD = 10_000
-BONUS_RATE = 0.05
-WHOLESALE_FACTOR = 0.95
-DISCOUNT_RATE = 0.1
-TAX_RATE = 0.2
-LOG_FILE = "report.log"
+PRICE_THRESHOLD: Final = 1000
+BIG_ORDER_THRESHOLD: Final = 10_000
+BONUS_RATE: Final = 0.05
+WHOLESALE_FACTOR: Final = 0.95
+DISCOUNT_RATE: Final = 0.1
+TAX_RATE: Final = 0.2
+LOG_FILE: Final = "report.log"
 
 
 def _apply_item_discount(price: float) -> float:
@@ -40,8 +42,8 @@ def _apply_big_order_bonus(total: float) -> tuple[float, str | None]:
     return total, None
 
 
-def generate_report(items: list[dict], sales_type: str) -> dict:
-    """Сформировать отчёт, записать итог и вывести сводку."""
+def _build_lines(items: list[dict], sales_type: str) -> tuple[list[str], float]:
+    """Рассчитать строки и итог без чтения часов и внешних эффектов."""
     report_lines = []
     total = 0
     for item in items:
@@ -55,10 +57,33 @@ def generate_report(items: list[dict], sales_type: str) -> dict:
     total, bonus_line = _apply_big_order_bonus(total)
     if bonus_line:
         report_lines.append(bonus_line)
+    return report_lines, total
+
+
+def _default_file_log_writer(total: float) -> None:
+    """Добавить запись, не перезаписывая существующий журнал."""
     with open(LOG_FILE, "a", encoding="utf-8") as file:
         file.write(f"{datetime.datetime.now()} - Total: {total}\n")
-    print(f"Report generated. Total: {total}")
-    print(f"Items processed: {len(report_lines)}")
+
+
+def _print_summary(total: float, count: int, printer: Callable[[str], None]) -> None:
+    """Вывести две строки в прежнем порядке."""
+    printer(f"Report generated. Total: {total}")
+    printer(f"Items processed: {count}")
+
+
+def generate_report(
+    items: list[dict],
+    sales_type: str,
+    *,
+    log_writer: Callable[[float], None] | None = None,
+    printer: Callable[[str], None] | None = None,
+) -> dict:
+    """Сформировать отчёт. По умолчанию писать в report.log и в консоль."""
+    report_lines, total = _build_lines(items, sales_type)
+    writer = _default_file_log_writer if log_writer is None else log_writer
+    writer(total)
+    _print_summary(total, len(report_lines), print if printer is None else printer)
     return {
         "lines": report_lines,
         "total": total,
