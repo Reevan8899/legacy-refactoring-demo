@@ -1,0 +1,39 @@
+name: Report tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/refactor-report-generator]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run characterization, Golden Master and export tests
+        run: python -m pytest -q --cov=app --cov-branch --cov-report=term-missing --cov-report=xml --cov-fail-under=90 tests
+      - name: Check that the golden file can be reproduced
+        run: |
+          python -m scripts.generate_golden_master --output "$RUNNER_TEMP/replay.json"
+          cmp tests/golden_master.json "$RUNNER_TEMP/replay.json"
+      - name: Lint application
+        run: python -m pylint app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage.xml
