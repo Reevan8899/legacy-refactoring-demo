@@ -8,6 +8,7 @@ PRICE_THRESHOLD: Final = 1000
 BIG_ORDER_THRESHOLD: Final = 10_000
 BONUS_RATE: Final = 0.05
 WHOLESALE_FACTOR: Final = 0.95
+EXPORT_DUTY_RATE: Final = 0.07
 DISCOUNT_RATE: Final = 0.1
 TAX_RATE: Final = 0.2
 LOG_FILE: Final = "report.log"
@@ -27,6 +28,11 @@ def _apply_sales_type_price(price: float, sales_type: str) -> float:
     if sales_type == "wholesale":
         return price * WHOLESALE_FACTOR
     return price
+
+
+def _apply_export_price(price: float) -> float:
+    """Начислить экспортную пошлину 7 % при нулевом НДС."""
+    return price * (1 + EXPORT_DUTY_RATE)
 
 
 def _calculate_line_total(price: float, quantity: int) -> float:
@@ -50,7 +56,10 @@ def _build_lines(items: list[dict], sales_type: str) -> tuple[list[str], float]:
         if item["qty"] <= 0:
             continue
         price = _apply_item_discount(item["price"])
-        price = _apply_sales_type_price(price, sales_type)
+        if sales_type == "export":
+            price = _apply_export_price(price)
+        else:
+            price = _apply_sales_type_price(price, sales_type)
         line_total = _calculate_line_total(price, item["qty"])
         total += line_total
         report_lines.append(f"{item['name']}: {line_total:.2f}")
