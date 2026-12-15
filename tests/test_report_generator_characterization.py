@@ -140,7 +140,10 @@ def test_log_error(effects):
     printed.assert_not_called()
 
 
-@pytest.mark.parametrize("sales_type", ["retail", "wholesale", "other"])
-def test_versions_match(sales_type):
+@pytest.mark.parametrize("sales_type,items", [
+    ("retail", SAMPLE), ("wholesale", SAMPLE), ("other", SAMPLE),
+    ("retail", [{"name": "A", "price": 5000, "qty": 3}]),
+])
+def test_versions_match(sales_type, items):
     """Обе версии дают одинаковый словарь при одинаковых показаниях часов."""
-    assert generate_report(SAMPLE, sales_type) == module.proc_v2(SAMPLE, sales_type)
+    assert generate_report(items, sales_type) == module.proc_v2(items, sales_type)
