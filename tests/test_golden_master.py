@@ -7,7 +7,7 @@ from unittest.mock import call, mock_open, patch
 import pytest
 
 from app import report_generator as module
-from app.report_generator import proc as generate_report
+from app.report_generator import generate_report
 
 CASES = json.loads(Path(__file__).with_name("golden_master.json").read_text(encoding="utf-8"))
 assert len(CASES) == len({row["id"] for row in CASES}) == 50

@@ -6,7 +6,7 @@ from unittest.mock import call, mock_open, patch
 import pytest
 
 from app import report_generator as module
-from app.report_generator import proc as generate_report
+from app.report_generator import generate_report
 
 SAMPLE = [
     {"name": "Widget A", "price": 500, "qty": 2},
@@ -140,10 +140,52 @@ def test_log_error(effects):
     printed.assert_not_called()
 
 
-@pytest.mark.parametrize("sales_type,items", [
-    ("retail", SAMPLE), ("wholesale", SAMPLE), ("other", SAMPLE),
-    ("retail", [{"name": "A", "price": 5000, "qty": 3}]),
-])
-def test_versions_match(sales_type, items):
-    """Обе версии дают одинаковый словарь при одинаковых показаниях часов."""
-    assert generate_report(items, sales_type) == module.proc_v2(items, sales_type)
+def test_only_one_entry_point():
+    """Проверить удаление дубликата и обоих старых имён."""
+    assert callable(module.generate_report)
+    for old_name in ("proc", "proc_v2", "generate_report_v2"):
+        assert not hasattr(module, old_name)
+
+
+def test_custom_writer(effects):
+    """Пользовательская запись заменяет файл и сохраняет обычную печать."""
+    opened, printed = effects
+    totals = []
+    generate_report(SAMPLE, "retail", log_writer=totals.append)
+    assert totals == [3540.0]
+    opened.assert_not_called()
+    assert printed.call_count == 2
+
+
+def test_custom_printer(effects):
+    """Замена принтера не отключает запись журнала."""
+    opened, printed = effects
+    messages = []
+    generate_report(SAMPLE, "wholesale", printer=messages.append)
+    assert messages == ["Report generated. Total: 2802.5", "Items processed: 3"]
+    printed.assert_not_called()
+    opened.return_value.write.assert_called_once_with(f"{LOG_TIME} - Total: 2802.5\n")
+
+
+def test_effect_order(effects):
+    """Оба эффекта заменяемы, запись всегда предшествует двум сообщениям."""
+    opened, printed = effects
+    events = []
+    result = generate_report([], "retail", log_writer=events.append, printer=events.append)
+    assert events == [0, "Report generated. Total: 0", "Items processed: 0"]
+    assert result["date"] == LOG_TIME  # При замене файла остаётся одно чтение времени.
+    opened.assert_not_called()
+    printed.assert_not_called()
+
+
+def test_writer_failure(effects):
+    """Ошибка переданного обработчика не маскируется, печать не начинается."""
+    _, printed = effects
+
+    def reject(total):
+        assert total == 3540.0
+        raise OSError("no space")
+
+    with pytest.raises(OSError, match="no space"):
+        generate_report(SAMPLE, "retail", log_writer=reject)
+    printed.assert_not_called()
